@@ -1,0 +1,37 @@
+name: Descompilar APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'Link direto do APK (da Release)'
+        required: true
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Baixar APK e ferramentas
+        run: |
+          mkdir -p /tmp/tools
+          curl -L -f -o app.apk "${{ inputs.apk_url }}"
+          curl -L -o /tmp/tools/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          curl -L -o /tmp/tools/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.0/jadx-1.5.0.zip
+          unzip -q /tmp/tools/jadx.zip -d /tmp/tools/jadx
+
+      - name: Descompilar
+        run: |
+          mkdir -p out
+          java -jar /tmp/tools/apktool.jar d app.apk -o out/apktool -f
+          /tmp/tools/jadx/bin/jadx -d out/jadx --show-bad-code app.apk || true
+
+      - name: Enviar resultado
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-descompilado
+          path: out
